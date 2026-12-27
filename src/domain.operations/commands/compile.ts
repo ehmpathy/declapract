@@ -26,11 +26,11 @@ export const compile = async ({
 }) => {
   // list all the files in the source dir
   const filePaths = await listFilesInDirectory({ directory: sourceDirectory });
+  // Exclude the practice's own tests and snapshots, but keep test templates.
   const relevantFilePaths = filePaths.filter(
     (filePath) =>
-      !filePath.endsWith('.declapract.test.ts') &&
-      !filePath.endsWith('.declapract.test.ts.snap'), // no metafile test files // no metafile snapshot files,
-  ); // skip the test files
+      !/\.declapract(?:\.integration)?\.test\.ts(?:\.snap)?$/.test(filePath),
+  );
   console.log(`📝 compiling ${relevantFilePaths.length} files...`); // tslint:disable-line: no-console
 
   // write each one to the distribution directory
