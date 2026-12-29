@@ -1,5 +1,3 @@
-import globby from 'globby';
-
 import {
   type Awaited,
   type FileCheckDeclaration,
@@ -12,22 +10,10 @@ import { FileCheckContext } from '@src/domain.objects/FileCheckContext';
 import type { ProjectCheckContext } from '@src/domain.objects/ProjectCheckContext';
 import { UnexpectedCodePathError } from '@src/domain.operations/UnexpectedCodePathError';
 import { readFileIfExistsAsync } from '@src/utils/fileio/readFileIfExistsAsync';
+import { listFilesInDirectory } from '@src/utils/filepaths/listFilesInDirectory';
 import { withDurationReporting } from '@src/utils/wrappers/withDurationReporting';
 
 import { replaceProjectVariablesInDeclaredFileContents } from './projectVariableExpressions/replaceProjectVariablesInDeclaredFileContents';
-
-/**
- * common directories to always exclude, regardless of .gitignore presence
- *
- * .why = gitignore: true only works if .gitignore exists; these provide fallback
- */
-const DEFAULT_IGNORE_PATTERNS = [
-  '**/node_modules/**',
-  '**/.git/**',
-  '**/dist/**',
-  '**/build/**',
-  '**/coverage/**',
-];
 
 const checkApplyingFixWouldChangeSomething = ({
   fixResults,
@@ -68,12 +54,9 @@ export const evaluateProjectAgainstFileCheckDeclaration = async ({
   const pathsFoundByGlob = await withDurationReporting(
     `glob:${check.pathGlob}`,
     () =>
-      globby(check.pathGlob, {
-        cwd: project.getProjectRootDirectory(),
-        dot: true,
-        onlyFiles: true,
-        gitignore: true,
-        ignore: DEFAULT_IGNORE_PATTERNS,
+      listFilesInDirectory({
+        directory: project.getProjectRootDirectory(),
+        pathGlob: check.pathGlob,
       }),
   )();
   const pathsToCheck = pathsFoundByGlob.length
