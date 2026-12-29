@@ -1,8 +1,46 @@
 import { testAssetsDirectoryPath } from '@src/domain.operations/.test.assets/dirPath';
 
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { listFilesInDirectory } from './listFilesInDirectory';
 
 describe('listFilesInDirectory', () => {
+  it('should only exclude output directories at the project root', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'declapract-'));
+    try {
+      for (const name of [
+        'build',
+        'dist',
+        'coverage',
+        'node_modules',
+        '.git',
+      ]) {
+        for (const parent of [directory, join(directory, 'src', 'logic')]) {
+          const dir = join(parent, name);
+          await mkdir(dir, { recursive: true });
+          await writeFile(join(dir, 'index.ts'), '');
+        }
+      }
+
+      const paths = await listFilesInDirectory({ directory });
+      expect(paths.sort()).toEqual([
+        'src/logic/build/index.ts',
+        'src/logic/coverage/index.ts',
+        'src/logic/dist/index.ts',
+      ]);
+
+      await writeFile(join(directory, '.gitignore'), 'src/logic/dist/\n');
+      const matches = await listFilesInDirectory({
+        directory,
+        pathGlob: 'src/logic/{build,dist}/*.ts',
+      });
+      expect(matches).toEqual(['src/logic/build/index.ts']);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('should find file paths', async () => {
     const paths = await listFilesInDirectory({ directory: __dirname });
     expect(paths).toContain('listFilesInDirectory.ts');

@@ -1,16 +1,15 @@
 import globby from 'globby';
 
 /**
- * common directories to always exclude, regardless of .gitignore presence
- *
- * .why = gitignore: true only works if .gitignore exists; these provide fallback
+ * Ignore dependencies and git metadata at any depth. Output directory names
+ * can also be source directories (e.g. src/logic/build), so only skip them at the root.
  */
-const DEFAULT_IGNORE_PATTERNS = [
+const DEFAULT_IGNORE_PATTERNS: string[] = [
   '**/node_modules/**',
   '**/.git/**',
-  '**/dist/**',
-  '**/build/**',
-  '**/coverage/**',
+  'dist/**',
+  'build/**',
+  'coverage/**',
 ];
 
 /**
@@ -21,10 +20,12 @@ const DEFAULT_IGNORE_PATTERNS = [
  */
 export const listFilesInDirectory = async ({
   directory,
+  pathGlob = '**/*',
 }: {
   directory: string;
+  pathGlob?: string;
 }): Promise<string[]> =>
-  globby('**/*', {
+  globby(pathGlob, {
     cwd: directory,
     dot: true,
     onlyFiles: true,
